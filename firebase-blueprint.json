@@ -1,0 +1,762 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Authenticated user account metadata isolated to the owning user or bootstrapped admin.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "displayName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "email": {
+          "type": "string",
+          "format": "email",
+          "maxLength": 200
+        },
+        "role": {
+          "type": "string",
+          "enum": ["sro", "system_owner", "assurance", "operational", "supplier"],
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": ["uid", "displayName", "email", "role", "createdAt", "updatedAt"]
+    },
+    "Capability": {
+      "title": "Capability",
+      "description": "A UK MOD defence digital capability tracked under Secure by Design continuous assurance.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "name": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 140
+        },
+        "tlb": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "classification": {
+          "type": "string",
+          "enum": ["OFFICIAL", "OFFICIAL-SENSITIVE"],
+          "maxLength": 32
+        },
+        "lifecycleStage": {
+          "type": "string",
+          "enum": ["Discovery", "Alpha", "Beta", "Live", "Retiring"],
+          "maxLength": 32
+        },
+        "targetMaturity": {
+          "type": "number"
+        },
+        "legacyRmadsId": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "sroName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "systemOwnerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "name",
+        "tlb",
+        "classification",
+        "lifecycleStage",
+        "targetMaturity",
+        "legacyRmadsId",
+        "sroName",
+        "systemOwnerName",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ControlAssessment": {
+      "title": "ControlAssessment",
+      "description": "An individual Secure by Design principle control scored 1-5 with evidence freshness metadata.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "principleId": {
+          "type": "string",
+          "enum": ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+          "maxLength": 8
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "currentLevel": {
+          "type": "number"
+        },
+        "targetLevel": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Compliant", "In Review", "Action Needed", "Overdue"],
+          "maxLength": 32
+        },
+        "controlOwner": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "evidenceAgeDays": {
+          "type": "number"
+        },
+        "sourceArtifact": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 180
+        },
+        "rationale": {
+          "type": "string",
+          "maxLength": 1000
+        },
+        "legacyRmadsRef": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "migratedFromRmads": {
+          "type": "boolean"
+        },
+        "supplierScoped": {
+          "type": "boolean"
+        },
+        "lastUpdated": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "principleId",
+        "code",
+        "title",
+        "currentLevel",
+        "targetLevel",
+        "status",
+        "controlOwner",
+        "evidenceAgeDays",
+        "sourceArtifact",
+        "rationale",
+        "legacyRmadsRef",
+        "migratedFromRmads",
+        "supplierScoped",
+        "lastUpdated",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "VulnerabilityFinding": {
+      "title": "VulnerabilityFinding",
+      "description": "Security finding ingested from CHECK ITHC, SAST, DAST, SBOM, or CSPM feeds.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "refCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 48
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 240
+        },
+        "source": {
+          "type": "string",
+          "enum": ["ITHC", "SAST", "DAST", "SBOM", "CSPM"],
+          "maxLength": 16
+        },
+        "severity": {
+          "type": "string",
+          "enum": ["Critical", "High", "Medium", "Low"],
+          "maxLength": 16
+        },
+        "cve": {
+          "type": "string",
+          "maxLength": 48
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Open", "In Progress", "Remediated", "Accepted"],
+          "maxLength": 24
+        },
+        "assignee": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "detectedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "slaDueAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "refCode",
+        "title",
+        "source",
+        "severity",
+        "cve",
+        "status",
+        "assignee",
+        "detectedAt",
+        "slaDueAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "RiskException": {
+      "title": "RiskException",
+      "description": "Time-bound waiver/exception replacing indefinite legacy RMADS risk acceptances.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "code": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "controlCode": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 32
+        },
+        "title": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 200
+        },
+        "rationale": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "compensatingControls": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 1000
+        },
+        "requestedBy": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Pending", "Approved", "Rejected", "Expired"],
+          "maxLength": 24
+        },
+        "approvedBySro": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "expiresAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "code",
+        "controlCode",
+        "title",
+        "rationale",
+        "compensatingControls",
+        "requestedBy",
+        "status",
+        "approvedBySro",
+        "expiresAt",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "StatementOfAssurance": {
+      "title": "StatementOfAssurance",
+      "description": "Immutable locked Statement of Assurance snapshot endorsed by an SRO.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "quarter": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 24
+        },
+        "overallScore": {
+          "type": "number"
+        },
+        "targetScore": {
+          "type": "number"
+        },
+        "compliancePercent": {
+          "type": "number"
+        },
+        "overdueCount": {
+          "type": "number"
+        },
+        "signerName": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "signerTitle": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 120
+        },
+        "endorsedAt": {
+          "type": "string",
+          "maxLength": 32
+        },
+        "residualRiskNotes": {
+          "type": "string",
+          "minLength": 5,
+          "maxLength": 2000
+        },
+        "reviewCycleDays": {
+          "type": "number"
+        },
+        "hashDigest": {
+          "type": "string",
+          "minLength": 16,
+          "maxLength": 128
+        },
+        "locked": {
+          "type": "boolean"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "quarter",
+        "overallScore",
+        "targetScore",
+        "compliancePercent",
+        "overdueCount",
+        "signerName",
+        "signerTitle",
+        "endorsedAt",
+        "residualRiskNotes",
+        "reviewCycleDays",
+        "hashDigest",
+        "locked",
+        "createdAt"
+      ]
+    },
+    "RmadsMapping": {
+      "title": "RmadsMapping",
+      "description": "Legacy RMADS chapter/control record staged in the RMADS-to-CAAT migration queue.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "rmadsRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "rmadsSection": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 200
+        },
+        "legacySummary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 1000
+        },
+        "legacyRating": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "caatPrincipleId": {
+          "type": "string",
+          "enum": ["p1", "p2", "p3", "p4", "p5", "p6", "p7"],
+          "maxLength": 8
+        },
+        "caatEntity": {
+          "type": "string",
+          "maxLength": 160
+        },
+        "suggestedLevel": {
+          "type": "number"
+        },
+        "confidence": {
+          "type": "number"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["Approved", "Review Needed", "Unmapped"],
+          "maxLength": 24
+        },
+        "notes": {
+          "type": "string",
+          "maxLength": 600
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "rmadsRef",
+        "rmadsSection",
+        "legacySummary",
+        "legacyRating",
+        "caatPrincipleId",
+        "caatEntity",
+        "suggestedLevel",
+        "confidence",
+        "status",
+        "notes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "AuditLogEvent": {
+      "title": "AuditLogEvent",
+      "description": "Append-only immutable audit log entry capturing assurance mutations and denied attempts.",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "actorUid": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["sro", "system_owner", "assurance", "operational", "supplier"],
+          "maxLength": 32
+        },
+        "action": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 80
+        },
+        "outcome": {
+          "type": "string",
+          "enum": ["Allowed", "Denied"],
+          "maxLength": 16
+        },
+        "entityType": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 64
+        },
+        "entityRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 500
+        },
+        "beforeState": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "afterState": {
+          "type": "string",
+          "maxLength": 400
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "actorUid",
+        "actorName",
+        "actorRole",
+        "action",
+        "outcome",
+        "entityType",
+        "entityRef",
+        "summary",
+        "beforeState",
+        "afterState",
+        "createdAt"
+      ]
+    },
+    "AiAdvisoryRecord": {
+      "title": "AiAdvisoryRecord",
+      "description": "Append-only immutable Vertex AI Gemini assurance advisory record pinned to UK London (europe-west2).",
+      "type": "object",
+      "properties": {
+        "ownerId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "capabilityId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 128,
+          "pattern": "^[a-zA-Z0-9_\\-]+$"
+        },
+        "advisoryType": {
+          "type": "string",
+          "enum": [
+            "rmads_crosswalk",
+            "soa_draft",
+            "exception_draft",
+            "sro_brief",
+            "vuln_sprint_plan",
+            "vuln_playbook"
+          ]
+        },
+        "targetRef": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 80
+        },
+        "actorName": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 120
+        },
+        "actorRole": {
+          "type": "string",
+          "enum": ["sro", "system_owner", "assurance", "operational"]
+        },
+        "modelId": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "region": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 64
+        },
+        "summary": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 600
+        },
+        "payloadJson": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 8000
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "ownerId",
+        "capabilityId",
+        "advisoryType",
+        "targetRef",
+        "actorName",
+        "actorRole",
+        "modelId",
+        "region",
+        "summary",
+        "payloadJson",
+        "createdAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private authenticated user profiles keyed by Firebase Auth UID."
+    },
+    "/capabilities/{capabilityId}": {
+      "schema": { "$ref": "#/entities/Capability" },
+      "description": "Defence digital capabilities owned by an authenticated user."
+    },
+    "/capabilities/{capabilityId}/controls/{controlId}": {
+      "schema": { "$ref": "#/entities/ControlAssessment" },
+      "description": "MOD Secure by Design principle controls for a capability."
+    },
+    "/capabilities/{capabilityId}/vulnerabilities/{findingId}": {
+      "schema": { "$ref": "#/entities/VulnerabilityFinding" },
+      "description": "Vulnerability findings ingested across ITHC, SAST, DAST, SBOM, and CSPM."
+    },
+    "/capabilities/{capabilityId}/exceptions/{exceptionId}": {
+      "schema": { "$ref": "#/entities/RiskException" },
+      "description": "Time-bound risk exceptions requiring SRO endorsement."
+    },
+    "/capabilities/{capabilityId}/statements/{soaId}": {
+      "schema": { "$ref": "#/entities/StatementOfAssurance" },
+      "description": "Immutable Statement of Assurance snapshots with SHA-256 digests."
+    },
+    "/capabilities/{capabilityId}/rmadsMappings/{mappingId}": {
+      "schema": { "$ref": "#/entities/RmadsMapping" },
+      "description": "Legacy RMADS-to-CAAT crosswalk mappings awaiting review or promoted."
+    },
+    "/capabilities/{capabilityId}/auditLogs/{eventId}": {
+      "schema": { "$ref": "#/entities/AuditLogEvent" },
+      "description": "Append-only tamper-evident audit trail for capability actions."
+    },
+    "/capabilities/{capabilityId}/aiAdvisories/{advisoryId}": {
+      "schema": { "$ref": "#/entities/AiAdvisoryRecord" },
+      "description": "Append-only immutable Vertex AI Gemini assurance playbooks, SRO briefs, and drafts."
+    }
+  }
+}

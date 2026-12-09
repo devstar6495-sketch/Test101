@@ -1,0 +1,544 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Primitive Helpers ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerified() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerified()
+        && request.auth.token.email == 'devstar6495@gcplab.me';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isOwnerUid(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function validStr(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    function isValidRole(role) {
+      return role is string && role in ['sro', 'system_owner', 'assurance', 'operational', 'supplier'];
+    }
+
+    function isValidPrincipleId(pid) {
+      return pid is string && pid in ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7'];
+    }
+
+    function ownsParentCapability(capabilityId) {
+      return exists(/databases/$(database)/documents/capabilities/$(capabilityId))
+        && get(/databases/$(database)/documents/capabilities/$(capabilityId)).data.ownerId == request.auth.uid;
+    }
+
+    // --- Entity Validation Blueprints ---
+    function isValidUserProfile(data, userId) {
+      return data.keys().hasAll(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly(['uid', 'displayName', 'email', 'role', 'createdAt', 'updatedAt'])
+        && isValidId(data.uid)
+        && data.uid == userId
+        && validStr(data.displayName, 1, 120)
+        && validStr(data.email, 3, 200)
+        && isValidRole(data.role)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidCapability(data) {
+      return data.keys().hasAll([
+          'ownerId', 'name', 'tlb', 'classification', 'lifecycleStage',
+          'targetMaturity', 'legacyRmadsId', 'sroName', 'systemOwnerName',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'name', 'tlb', 'classification', 'lifecycleStage',
+          'targetMaturity', 'legacyRmadsId', 'sroName', 'systemOwnerName',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && validStr(data.name, 2, 140)
+        && validStr(data.tlb, 2, 80)
+        && data.classification in ['OFFICIAL', 'OFFICIAL-SENSITIVE']
+        && data.lifecycleStage in ['Discovery', 'Alpha', 'Beta', 'Live', 'Retiring']
+        && data.targetMaturity is number && data.targetMaturity >= 1 && data.targetMaturity <= 5
+        && validStr(data.legacyRmadsId, 0, 80)
+        && validStr(data.sroName, 2, 120)
+        && validStr(data.systemOwnerName, 2, 120)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidControl(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'principleId', 'code', 'title',
+          'currentLevel', 'targetLevel', 'status', 'controlOwner',
+          'evidenceAgeDays', 'sourceArtifact', 'rationale', 'legacyRmadsRef',
+          'migratedFromRmads', 'supplierScoped', 'lastUpdated',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'principleId', 'code', 'title',
+          'currentLevel', 'targetLevel', 'status', 'controlOwner',
+          'evidenceAgeDays', 'sourceArtifact', 'rationale', 'legacyRmadsRef',
+          'migratedFromRmads', 'supplierScoped', 'lastUpdated',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && isValidPrincipleId(data.principleId)
+        && validStr(data.code, 2, 32)
+        && validStr(data.title, 3, 240)
+        && data.currentLevel is number && data.currentLevel >= 1 && data.currentLevel <= 5
+        && data.targetLevel is number && data.targetLevel >= 1 && data.targetLevel <= 5
+        && data.status in ['Compliant', 'In Review', 'Action Needed', 'Overdue']
+        && validStr(data.controlOwner, 2, 120)
+        && data.evidenceAgeDays is number && data.evidenceAgeDays >= 0 && data.evidenceAgeDays <= 3650
+        && validStr(data.sourceArtifact, 1, 180)
+        && validStr(data.rationale, 0, 1000)
+        && validStr(data.legacyRmadsRef, 0, 80)
+        && data.migratedFromRmads is bool
+        && data.supplierScoped is bool
+        && validStr(data.lastUpdated, 4, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidVulnerability(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'refCode', 'title', 'source', 'severity',
+          'cve', 'status', 'assignee', 'detectedAt', 'slaDueAt',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'refCode', 'title', 'source', 'severity',
+          'cve', 'status', 'assignee', 'detectedAt', 'slaDueAt',
+          'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && validStr(data.refCode, 2, 48)
+        && validStr(data.title, 3, 240)
+        && data.source in ['ITHC', 'SAST', 'DAST', 'SBOM', 'CSPM']
+        && data.severity in ['Critical', 'High', 'Medium', 'Low']
+        && validStr(data.cve, 0, 48)
+        && data.status in ['Open', 'In Progress', 'Remediated', 'Accepted']
+        && validStr(data.assignee, 0, 120)
+        && validStr(data.detectedAt, 4, 32)
+        && validStr(data.slaDueAt, 4, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidException(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'code', 'controlCode', 'title',
+          'rationale', 'compensatingControls', 'requestedBy', 'status',
+          'approvedBySro', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'code', 'controlCode', 'title',
+          'rationale', 'compensatingControls', 'requestedBy', 'status',
+          'approvedBySro', 'expiresAt', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && validStr(data.code, 2, 40)
+        && validStr(data.controlCode, 2, 32)
+        && validStr(data.title, 3, 200)
+        && validStr(data.rationale, 5, 1000)
+        && validStr(data.compensatingControls, 5, 1000)
+        && validStr(data.requestedBy, 2, 120)
+        && data.status in ['Pending', 'Approved', 'Rejected', 'Expired']
+        && validStr(data.approvedBySro, 0, 120)
+        && validStr(data.expiresAt, 4, 32)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidStatement(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'quarter', 'overallScore', 'targetScore',
+          'compliancePercent', 'overdueCount', 'signerName', 'signerTitle',
+          'endorsedAt', 'residualRiskNotes', 'reviewCycleDays', 'hashDigest',
+          'locked', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'quarter', 'overallScore', 'targetScore',
+          'compliancePercent', 'overdueCount', 'signerName', 'signerTitle',
+          'endorsedAt', 'residualRiskNotes', 'reviewCycleDays', 'hashDigest',
+          'locked', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && validStr(data.quarter, 2, 24)
+        && data.overallScore is number && data.overallScore >= 0 && data.overallScore <= 5
+        && data.targetScore is number && data.targetScore >= 1 && data.targetScore <= 5
+        && data.compliancePercent is number && data.compliancePercent >= 0 && data.compliancePercent <= 100
+        && data.overdueCount is number && data.overdueCount >= 0 && data.overdueCount <= 10000
+        && validStr(data.signerName, 2, 120)
+        && validStr(data.signerTitle, 2, 120)
+        && validStr(data.endorsedAt, 4, 32)
+        && validStr(data.residualRiskNotes, 5, 2000)
+        && data.reviewCycleDays is number && data.reviewCycleDays >= 14 && data.reviewCycleDays <= 365
+        && validStr(data.hashDigest, 16, 128)
+        && data.locked == true
+        && data.createdAt is timestamp;
+    }
+
+    function isValidRmadsMapping(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'rmadsRef', 'rmadsSection', 'legacySummary',
+          'legacyRating', 'caatPrincipleId', 'caatEntity', 'suggestedLevel',
+          'confidence', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'rmadsRef', 'rmadsSection', 'legacySummary',
+          'legacyRating', 'caatPrincipleId', 'caatEntity', 'suggestedLevel',
+          'confidence', 'status', 'notes', 'createdAt', 'updatedAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && validStr(data.rmadsRef, 1, 64)
+        && validStr(data.rmadsSection, 2, 200)
+        && validStr(data.legacySummary, 2, 1000)
+        && validStr(data.legacyRating, 0, 80)
+        && isValidPrincipleId(data.caatPrincipleId)
+        && validStr(data.caatEntity, 1, 160)
+        && data.suggestedLevel is number && data.suggestedLevel >= 1 && data.suggestedLevel <= 5
+        && data.confidence is number && data.confidence >= 0 && data.confidence <= 100
+        && data.status in ['Approved', 'Review Needed', 'Unmapped']
+        && validStr(data.notes, 0, 600)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidAuditLog(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'actorUid', 'actorName', 'actorRole',
+          'action', 'outcome', 'entityType', 'entityRef', 'summary',
+          'beforeState', 'afterState', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'actorUid', 'actorName', 'actorRole',
+          'action', 'outcome', 'entityType', 'entityRef', 'summary',
+          'beforeState', 'afterState', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && isValidId(data.actorUid)
+        && data.actorUid == request.auth.uid
+        && validStr(data.actorName, 1, 120)
+        && isValidRole(data.actorRole)
+        && validStr(data.action, 2, 80)
+        && data.outcome in ['Allowed', 'Denied']
+        && validStr(data.entityType, 2, 64)
+        && validStr(data.entityRef, 1, 80)
+        && validStr(data.summary, 2, 500)
+        && validStr(data.beforeState, 0, 400)
+        && validStr(data.afterState, 0, 400)
+        && data.createdAt is timestamp;
+    }
+
+    function isValidAiAdvisory(data, capabilityId) {
+      return data.keys().hasAll([
+          'ownerId', 'capabilityId', 'advisoryType', 'targetRef', 'actorName',
+          'actorRole', 'modelId', 'region', 'summary', 'payloadJson', 'createdAt'
+        ])
+        && data.keys().hasOnly([
+          'ownerId', 'capabilityId', 'advisoryType', 'targetRef', 'actorName',
+          'actorRole', 'modelId', 'region', 'summary', 'payloadJson', 'createdAt'
+        ])
+        && isValidId(data.ownerId)
+        && data.capabilityId == capabilityId
+        && data.advisoryType in [
+          'rmads_crosswalk', 'soa_draft', 'exception_draft',
+          'sro_brief', 'vuln_sprint_plan', 'vuln_playbook'
+        ]
+        && validStr(data.targetRef, 1, 80)
+        && validStr(data.actorName, 1, 120)
+        && data.actorRole in ['sro', 'system_owner', 'assurance', 'operational']
+        && validStr(data.modelId, 1, 64)
+        && validStr(data.region, 1, 64)
+        && validStr(data.summary, 2, 600)
+        && validStr(data.payloadJson, 2, 8000)
+        && data.createdAt is timestamp;
+    }
+
+    // --- Collection Rules ---
+
+    // Private user profiles (PII strictly isolated to owner or verified admin)
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwnerUid(userId) || isAdmin());
+      allow list: if isAdmin();
+      allow create: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (isOwnerUid(userId) && incoming().role == 'system_owner' && incoming().email == request.auth.token.email)
+        );
+      allow update: if isVerified()
+        && isValidId(userId)
+        && isValidUserProfile(incoming(), userId)
+        && incoming().uid == existing().uid
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            isOwnerUid(userId)
+            && incoming().role == existing().role
+            && incoming().email == existing().email
+            && incoming().diff(existing()).affectedKeys().hasOnly(['displayName', 'updatedAt'])
+          )
+        );
+      allow delete: if isValidId(userId) && isAdmin();
+    }
+
+    // Capabilities (parent source of truth)
+    match /capabilities/{capabilityId} {
+      allow get: if isValidId(capabilityId) && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || existing().ownerId == request.auth.uid);
+      allow create: if isVerified()
+        && isValidId(capabilityId)
+        && isValidCapability(incoming())
+        && incoming().ownerId == request.auth.uid
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+      allow update: if isVerified()
+        && isValidId(capabilityId)
+        && isValidCapability(incoming())
+        && incoming().ownerId == existing().ownerId
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin()
+          || (
+            existing().ownerId == request.auth.uid
+            && incoming().diff(existing()).affectedKeys().hasOnly([
+              'name', 'tlb', 'classification', 'lifecycleStage',
+              'targetMaturity', 'legacyRmadsId', 'sroName', 'systemOwnerName', 'updatedAt'
+            ])
+          )
+        );
+      allow delete: if isVerified()
+        && isValidId(capabilityId)
+        && (isAdmin() || existing().ownerId == request.auth.uid);
+
+      // Subcollection: Controls
+      match /controls/{controlId} {
+        allow get: if isValidId(capabilityId) && isValidId(controlId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(controlId)
+          && isValidControl(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update: if isVerified()
+          && isValidId(capabilityId) && isValidId(controlId)
+          && isValidControl(incoming(), capabilityId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().capabilityId == existing().capabilityId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              existing().ownerId == request.auth.uid
+              && ownsParentCapability(capabilityId)
+              && (
+                // Action: Update maturity score
+                incoming().diff(existing()).affectedKeys().hasOnly(['currentLevel', 'evidenceAgeDays', 'lastUpdated', 'updatedAt'])
+                // Action: Update compliance status
+                || incoming().diff(existing()).affectedKeys().hasOnly(['status', 'lastUpdated', 'updatedAt'])
+                // Action: Update rationale & evidence artifact
+                || incoming().diff(existing()).affectedKeys().hasOnly(['rationale', 'sourceArtifact', 'evidenceAgeDays', 'lastUpdated', 'updatedAt'])
+              )
+            )
+          );
+        allow delete: if isVerified()
+          && isValidId(capabilityId) && isValidId(controlId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+      }
+
+      // Subcollection: Vulnerability Findings
+      match /vulnerabilities/{findingId} {
+        allow get: if isValidId(capabilityId) && isValidId(findingId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(findingId)
+          && isValidVulnerability(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update: if isVerified()
+          && isValidId(capabilityId) && isValidId(findingId)
+          && isValidVulnerability(incoming(), capabilityId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().capabilityId == existing().capabilityId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              existing().ownerId == request.auth.uid
+              && ownsParentCapability(capabilityId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'assignee', 'updatedAt'])
+            )
+          );
+        allow delete: if isVerified()
+          && isValidId(capabilityId) && isValidId(findingId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+      }
+
+      // Subcollection: Risk Exceptions (terminal state locked once decided)
+      match /exceptions/{exceptionId} {
+        allow get: if isValidId(capabilityId) && isValidId(exceptionId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(exceptionId)
+          && isValidException(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().status == 'Pending'
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update: if isVerified()
+          && isValidId(capabilityId) && isValidId(exceptionId)
+          && isValidException(incoming(), capabilityId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().capabilityId == existing().capabilityId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && existing().status == 'Pending'
+          && incoming().status in ['Approved', 'Rejected', 'Expired']
+          && (incoming().status != 'Approved' || validStr(incoming().approvedBySro, 2, 120))
+          && (
+            isAdmin()
+            || (
+              existing().ownerId == request.auth.uid
+              && ownsParentCapability(capabilityId)
+              && incoming().diff(existing()).affectedKeys().hasOnly(['status', 'approvedBySro', 'updatedAt'])
+            )
+          );
+        allow delete: if isVerified() && isValidId(capabilityId) && isValidId(exceptionId) && isAdmin();
+      }
+
+      // Subcollection: Immutable Statements of Assurance (SoA)
+      match /statements/{soaId} {
+        allow get: if isValidId(capabilityId) && isValidId(soaId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(soaId)
+          && isValidStatement(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().locked == true
+          && incoming().createdAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update, delete: if false;
+      }
+
+      // Subcollection: RMADS Migration Crosswalk Mappings
+      match /rmadsMappings/{mappingId} {
+        allow get: if isValidId(capabilityId) && isValidId(mappingId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(mappingId)
+          && isValidRmadsMapping(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && incoming().updatedAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update: if isVerified()
+          && isValidId(capabilityId) && isValidId(mappingId)
+          && isValidRmadsMapping(incoming(), capabilityId)
+          && incoming().ownerId == existing().ownerId
+          && incoming().capabilityId == existing().capabilityId
+          && incoming().createdAt == existing().createdAt
+          && incoming().updatedAt == request.time
+          && (
+            isAdmin()
+            || (
+              existing().ownerId == request.auth.uid
+              && ownsParentCapability(capabilityId)
+              && incoming().diff(existing()).affectedKeys().hasOnly([
+                'caatPrincipleId', 'suggestedLevel', 'status', 'notes', 'updatedAt'
+              ])
+            )
+          );
+        allow delete: if isVerified()
+          && isValidId(capabilityId) && isValidId(mappingId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+      }
+
+      // Subcollection: Append-Only Immutable Audit Logs
+      match /auditLogs/{eventId} {
+        allow get: if isValidId(capabilityId) && isValidId(eventId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(eventId)
+          && isValidAuditLog(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update, delete: if false;
+      }
+
+      // Subcollection: Append-Only Immutable AI Assurance Advisories
+      match /aiAdvisories/{advisoryId} {
+        allow get: if isValidId(capabilityId) && isValidId(advisoryId)
+          && (isAdmin() || (isSignedIn() && existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow list: if isSignedIn() && isValidId(capabilityId)
+          && (isAdmin() || (existing().ownerId == request.auth.uid && ownsParentCapability(capabilityId)));
+        allow create: if isVerified()
+          && isValidId(capabilityId) && isValidId(advisoryId)
+          && isValidAiAdvisory(incoming(), capabilityId)
+          && incoming().ownerId == request.auth.uid
+          && incoming().createdAt == request.time
+          && (isAdmin() || ownsParentCapability(capabilityId));
+        allow update, delete: if false;
+      }
+    }
+  }
+}

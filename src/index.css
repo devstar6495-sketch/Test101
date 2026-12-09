@@ -1,0 +1,202 @@
+@import "tailwindcss";
+
+@theme {
+  --font-display: "Plus Jakarta Sans", system-ui, -apple-system, Arial, sans-serif;
+  --font-sans: "Public Sans", system-ui, -apple-system, Arial, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+
+  /* GOV.UK Design System (2025 brand refresh) colour tokens */
+  --color-govuk-blue: #1d70b8;
+  --color-govuk-blue-dark: #003078;
+  --color-govuk-blue-tint: #f4f8fb;
+  --color-govuk-blue-border: #b1cce3;
+  --color-govuk-dot: #00ffe0;
+  --color-govuk-green: #00703c;
+  --color-govuk-green-hover: #005a30;
+  --color-govuk-green-shadow: #002d18;
+  --color-govuk-yellow: #ffdd00;
+  --color-govuk-black: #0b0c0c;
+  --color-govuk-secondary: #505a5f;
+  --color-govuk-grey-bg: #f3f2f1;
+  --color-govuk-grey-mid: #b1b4b6;
+  --color-govuk-red: #d4351c;
+  --color-govuk-amber: #b45309;
+
+  /* Semantic aliases */
+  --color-canvas: #ffffff;
+  --color-surface: #ffffff;
+  --color-surface-subtle: #f3f2f1;
+  --color-line: #b1b4b6;
+  --color-line-soft: #d8dce0;
+  --color-ink: #0b0c0c;
+  --color-ink-muted: #505a5f;
+  --color-accent: #1d70b8;
+  --color-accent-hover: #003078;
+  --color-accent-soft: #f4f8fb;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #f4f8fb;
+    color: #0b0c0c;
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background-color: #ffffff;
+    color: #0b0c0c;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  button:not(:disabled),
+  select:not(:disabled),
+  a[href],
+  summary {
+    cursor: pointer;
+  }
+
+  /* Authentic GOV.UK high-contrast yellow focus highlight */
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible {
+    outline: 3px solid transparent;
+    box-shadow: 0 -2px #ffdd00, 0 4px #0b0c0c;
+    background-color: #ffdd00 !important;
+    color: #0b0c0c !important;
+    text-decoration: none !important;
+  }
+
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible {
+    outline: 3px solid #ffdd00;
+    outline-offset: 0;
+    box-shadow: inset 0 0 0 2px #0b0c0c;
+  }
+}
+
+/* GOV.UK signature link underline rules */
+.govuk-link {
+  color: #1d70b8;
+  text-decoration: underline;
+  text-decoration-thickness: max(1px, 0.0625rem);
+  text-underline-offset: 0.1578em;
+}
+
+.govuk-link:hover {
+  color: #003078;
+  text-decoration-thickness: max(3px, 0.1875rem);
+  text-decoration-skip-ink: none;
+}
+
+.govuk-link:active {
+  color: #0b0c0c;
+}
+
+/* GOV.UK signature green Start button with hard bottom shadow */
+.govuk-button-primary {
+  background-color: #00703c;
+  color: #ffffff;
+  box-shadow: 0 2px 0 #002d18;
+  transition: background-color 120ms ease;
+}
+
+.govuk-button-primary:hover:not(:disabled) {
+  background-color: #005a30;
+}
+
+.govuk-button-primary:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow: none;
+}
+
+/* GOV.UK secondary button */
+.govuk-button-secondary {
+  background-color: #f3f2f1;
+  color: #0b0c0c;
+  box-shadow: 0 2px 0 #929191;
+  transition: background-color 120ms ease;
+}
+
+.govuk-button-secondary:hover:not(:disabled) {
+  background-color: #dbdad9;
+}
+
+/* GOV.UK skip link */
+.govuk-skip-link {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.govuk-skip-link:focus {
+  position: static;
+  width: auto;
+  height: auto;
+  clip: auto;
+  clip-path: none;
+  display: block;
+  padding: 10px 16px;
+  font-size: 14px;
+  font-weight: 600;
+  background-color: #ffdd00;
+  color: #0b0c0c;
+  text-decoration: underline;
+}
+
+/* Authentic GOV.UK details disclosure triangle */
+.govuk-details summary {
+  list-style: none;
+}
+.govuk-details summary::-webkit-details-marker {
+  display: none;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media print {
+  header,
+  footer,
+  nav,
+  .no-print {
+    display: none !important;
+  }
+
+  body,
+  html,
+  main {
+    background: #ffffff !important;
+    color: #0b0c0c !important;
+    overflow: visible !important;
+  }
+
+  section,
+  article {
+    break-inside: avoid;
+    page-break-inside: avoid;
+    border-color: #b1b4b6 !important;
+  }
+}

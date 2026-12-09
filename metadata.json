@@ -1,0 +1,6 @@
+{
+  "name": "CAAT Prompt Studio",
+  "description": "Prompt engineering workbench and interactive blueprint for delivering a UK MOD Secure by Design Cyber Activity and Assurance Tracker (CAAT) with RMADS interoperability and RBAC governance.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
