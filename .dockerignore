@@ -1,0 +1,11 @@
+node_modules
+dist
+.git
+.env*
+!.env.example
+*.log
+.aistudio
+*service-account*.json
+*credentials*.json
+qwen3-arl-c/*.o
+qwen3-arl-c/*.exe
